@@ -1,0 +1,29 @@
+# Локальные настройки Obsidian
+.obsidian/
+.trash/
+
+# Секреты и переменные окружения
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+*token*.json
+auth.json
+
+# Локальные настройки ИИ-агентов
+.codex/
+.mcp.json
+
+# Служебные файлы операционной системы
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Временные файлы и технические логи
+*.tmp
+*.log
+
+# Зависимости
+node_modules/
