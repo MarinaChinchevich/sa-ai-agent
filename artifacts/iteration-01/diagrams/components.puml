@@ -1,0 +1,35 @@
+@startuml
+title Трансграничные переводы — компонентная диаграмма
+skinparam componentStyle rectangle
+component "Банковский канал и API Gateway" as GW
+component "Сервис валютных курсов" as FX
+component "Банк-отправитель и профиль клиента" as Bank
+component "Комплаенс и решение офицера" as AML
+component "СПФС / CIPS" as Gateways
+component "Сервис возвратов" as Refund
+component "Сервис уведомлений" as Notify
+cloud "Платформенные зависимости" {
+  queue "Kafka" as Kafka
+  storage "WORM-аудит" as Audit
+}
+package "Проектируемый backend" {
+  component "Сервис трансграничных переводов" as Transfers
+  component "Сервис маршрутизации" as Routing
+  database "PostgreSQL переводов" as TDB
+  database "PostgreSQL маршрутизации" as RDB
+}
+GW --> Transfers : API перевода и истории
+GW --> FX : SSE
+Transfers --> FX : котировка
+Transfers --> Bank : профиль, холд, списание, сверка
+Transfers <--> AML : запрос и результат проверки
+Routing --> Transfers : разрешение начала отправки
+Transfers <--> Kafka : команды, статусы и результаты
+Routing <--> Kafka : команды и результаты маршрута
+Kafka <--> Refund : запуск и подтверждение возврата
+Kafka --> Notify : изменение статуса
+Routing <--> Gateways : отправка, вебхук, статус, отмена
+Transfers --> TDB : состояние и outbox
+Routing --> RDB : попытки, транзакции и outbox
+Transfers --> Audit : финансовый аудит
+@enduml

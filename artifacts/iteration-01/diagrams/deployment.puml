@@ -1,0 +1,49 @@
+@startuml
+title Трансграничные переводы — предлагаемое развёртывание
+node "Банковский сетевой периметр" {
+  component "API Gateway" as GW
+}
+cloud "Смежные системы" {
+  component "Банк / FX / Комплаенс" as Bank
+  component "Шлюзы СПФС / CIPS" as Gates
+  component "Возвраты / Уведомления" as Other
+}
+node "Kubernetes — три зоны при наличии" {
+  frame "Приватный сегмент backend" {
+    component "Service переводов" as TS
+    component "Service маршрутизации" as RS
+    component "Deployment переводов\n4 Pod, API и фоновые обработчики" as TP
+    component "Deployment маршрутизации\n4 Pod, вебхуки и фоновые обработчики" as RP
+  }
+}
+cloud "Платформенные зависимости" {
+  database "PostgreSQL переводов\nсинхронная реплика" as TDB
+  database "PostgreSQL маршрутизации\nсинхронная реплика" as RDB
+  queue "Kafka\nRF=3, min ISR=2" as K
+  storage "Бэкапы / WAL" as B
+  storage "WORM-аудит" as W
+  component "KMS / секреты" as S
+  component "Prometheus / Grafana" as M
+}
+GW --> TS : HTTPS
+Gates --> GW : подписанный вебхук
+GW --> RS : маршрут вебхуков
+GW --> Bank : SSE FX
+TS --> TP
+RS --> RP
+RP --> TS : разрешение начала
+TP --> Bank : контролируемый egress
+RP --> Gates : контролируемый egress
+TP --> TDB
+RP --> RDB
+TP <--> K
+RP <--> K
+K <--> Other
+TDB --> B
+RDB --> B
+TP --> W
+TP --> S
+RP --> S
+M --> TP : сбор метрик
+M --> RP : сбор метрик
+@enduml
