@@ -1,0 +1,89 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam ArrowFontSize 13
+skinparam ArrowColor #294E69
+skinparam ArrowFontColor #143D56
+skinparam BorderColor #41667D
+skinparam packageStyle rectangle
+skinparam rectangleBackgroundColor #F1F5F9
+skinparam databaseBackgroundColor #DDF3EC
+skinparam nodeBackgroundColor #EFF6FB
+skinparam LegendBackgroundColor white
+skinparam LegendBorderColor white
+skinparam nodesep 32
+skinparam ranksep 62
+title Трансграничные переводы   /   C4 · Контейнеры   /   Предложение 0.2
+rectangle "Мобильное приложение\nОперации клиента" as app
+rectangle "Панель офицера\nРучная проверка" as admin
+rectangle "Внутренний сервис банка\nОперации по полномочию" as internal
+rectangle "**API Gateway**\nKong / NGINX · точка входа" as gw #FCEAC4
+rectangle "Авторизация\nПроверка доступа" as auth
+rectangle "Профиль\nАтрибуты клиента" as profile
+rectangle "Курсы валют\nКотировка и подписка" as fx
+rectangle "Банк-отправитель\nСредства клиента" as bank
+rectangle "Комплаенс\nОценка риска" as aml
+app --> gw : Курс и перевод
+admin --> gw : Решение офицера*
+internal --> gw : Заявка, возврат
+gw -right-> auth : Проверка прав
+gw -left-> profile : Данные клиента*
+gw --> fx : Подписка SSE
+package "Переводы за рубеж" #F4FAFF {
+rectangle "**Переводы**\nJava 17 · Spring Boot\nЛимиты, расчёты и статусы" as t #BBE1FA
+database "**База переводов**\nPostgreSQL · история и лимиты" as td
+rectangle "**Маршрутизация**\nJava 17 · Spring Boot\nВыбор канала и исполнение" as r #BBE1FA
+database "**База маршрутизации**\nPostgreSQL · попытки и транзакции" as rd
+t -right-> td : Учёт · SQL
+r -right-> rd : Запись · SQL
+t -[hidden]down-> r
+}
+gw <--> t : Операции и старт* ↓\nЗапрос профиля* ↑
+
+r -up-> gw : Начало отправки*
+t -up-> fx : Фиксация курса
+t --> bank : Холд, списание
+t --> aml : Проверка риска
+rectangle "СПФС\nПлатёжный шлюз" as sp
+rectangle "CIPS\nПлатёжный шлюз" as ci
+r --> sp : Платёж и контроль
+sp --> r : Вебхук
+r --> ci : Платёж и контроль
+ci --> r : Вебхук
+legend bottom
+  <b>Вызовы</b>   Стрелка от инициатора к получателю · HTTPS, кроме SQL. Звёздочка — предлагаемый маршрут (§ 8).
+  Голубой — приложения в границе проекта, зелёный — их данные, жёлтый — посредники, серый — зависимости.
+
+  <b>События   /   те же контейнеры · протокол Kafka</b>
+{{
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam ArrowFontSize 13
+skinparam ArrowColor #294E69
+skinparam ArrowFontColor #143D56
+skinparam BorderColor #41667D
+skinparam packageStyle rectangle
+skinparam rectangleBackgroundColor #F1F5F9
+skinparam databaseBackgroundColor #DDF3EC
+skinparam nodeBackgroundColor #EFF6FB
+skinparam LegendBackgroundColor white
+skinparam LegendBorderColor white
+skinparam nodesep 32
+skinparam ranksep 42
+rectangle "**Переводы**" as t #BBE1FA
+rectangle "**Маршрутизация**" as r #BBE1FA
+queue "**Apache Kafka**\nБрокер событий" as k #FCEAC4
+rectangle "**Возвраты**\nОсвобождение резерва" as ref
+rectangle "**Уведомления**\nДоставка push" as nt
+t --> k : Одобрение, статус,\nкоманда возврата*
+k --> t : Исход отправки\nи возврата
+k --> r : Одобренное\nпоручение
+r --> k : Приём и итог\nисполнения
+k --> ref : Снять холд*
+ref --> k : Итог возврата
+k --> nt : Смена статуса
+}}
+endlegend
+@enduml
