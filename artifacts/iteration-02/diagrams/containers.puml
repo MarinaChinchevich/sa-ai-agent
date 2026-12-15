@@ -1,0 +1,53 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam ArrowFontSize 13
+skinparam ArrowColor #335775
+skinparam ArrowFontColor #183C56
+skinparam defaultTextAlignment center
+skinparam roundCorner 10
+skinparam nodesep 36
+skinparam ranksep 70
+skinparam packageStyle rectangle
+title Трансграничный перевод   /   C4 · Контейнеры   /   Предложено
+rectangle "Приложение · Панель · Сервисы банка\n[клиенты API]" as C #EFF3F8
+rectangle "Авторизация\n[сервис]" as A #EFF3F8
+rectangle "API Gateway\n[Kong / NGINX]" as G #EFF3F8
+rectangle "Курсы валют\n[SSE · Redis]" as F #EFF3F8
+rectangle "Банк-отправитель\n[система]" as B #EFF3F8
+rectangle "Комплаенс\n[система]" as L #EFF3F8
+rectangle " " {
+rectangle "Переводы\n[Java 17 · Spring Boot]\nЛимиты, холд, статусы" as T #BEE6FA
+database "PostgreSQL Т\nПереводы и история" as D #DDF4EB
+rectangle "Маршрутизация\n[Java 17 · Spring Boot]\nКоннекторы, сверка" as R #BEE6FA
+database "PostgreSQL М\nПопытки и транзакции" as E #DDF4EB
+T -left-> D : D1
+R -left-> E : D2
+T -down[hidden]-> R
+}
+queue "Apache Kafka\n[события]" as K #FFE6BB
+rectangle "Возвраты\n[сервис]" as V #EFF3F8
+rectangle "Уведомления\n[сервис]" as N #EFF3F8
+rectangle "СПФС\n[шлюз]" as S #EFF3F8
+rectangle "CIPS\n[шлюз]" as P #EFF3F8
+C --> G : A1–A10
+G -right-> A : A0
+G --> T : A2–A10
+G <--> F : A1 · SSE
+T -up-> F : B1
+T --> B : B2–B5
+T --> L : B6
+T <-left-> K : E1–E6\nE8–E12
+K <--> R : E1–E7
+K <--> V : E7–E11
+K --> N : E12
+R <--> S : S1–S4
+R <--> P : C1–C4
+legend bottom
+  Коды раскрыты в § 8. Две стрелки на линии объединяют встречные потоки.
+  Голубой — проектируемые сервисы, зелёный — их данные. Остальные — зависимости.
+  Предложенные изменения E2–E3 и другие уточнения требуют согласования.
+endlegend
+@enduml
